@@ -4,8 +4,6 @@ import { QUESTIONS } from "@/lib/questions";
 
 export const runtime = "nodejs";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 type Analysis = {
   triangle: { archetype: string; count: number; evidence: string }[];
   summary: string;
@@ -67,6 +65,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing email or analysis" }, { status: 400 });
     }
 
+    if (!process.env.RESEND_API_KEY) {
+      return NextResponse.json(
+        { error: "Email delivery is not configured (RESEND_API_KEY missing)" },
+        { status: 503 },
+      );
+    }
+
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const from = process.env.RESEND_FROM || "Archetype Quiz <onboarding@resend.dev>";
     const html = buildHtml(name || "", analysis, answers || {});
 

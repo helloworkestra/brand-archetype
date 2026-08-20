@@ -5,12 +5,17 @@ import { QUESTIONS, ARCHETYPES } from "@/lib/questions";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const groq = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
-
 const MODEL = "openai/gpt-oss-120b";
+
+function getGroqClient() {
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error("GROQ_API_KEY is not set");
+  }
+  return new OpenAI({
+    apiKey: process.env.GROQ_API_KEY,
+    baseURL: "https://api.groq.com/openai/v1",
+  });
+}
 
 const ANALYSIS_SYSTEM_PROMPT = `You are a brand archetype analyst trained in the 12 classic Jungian archetypes:
 ${ARCHETYPES.join(", ")}.
@@ -68,7 +73,7 @@ Respond ONLY with valid JSON in exactly this shape:
 type TriangleItem = { archetype: string; count: number; evidence: string };
 
 async function runAnalysis(formattedAnswers: string): Promise<TriangleItem[]> {
-  const completion = await groq.chat.completions.create({
+  const completion = await getGroqClient().chat.completions.create({
     model: MODEL,
     temperature: 0,
     seed: 42,
@@ -110,7 +115,7 @@ ${JSON.stringify(triangle, null, 2)}
 Their original seven answers:
 ${formattedAnswers}`;
 
-  const completion = await groq.chat.completions.create({
+  const completion = await getGroqClient().chat.completions.create({
     model: MODEL,
     temperature: 0.75,
     response_format: { type: "json_object" },
